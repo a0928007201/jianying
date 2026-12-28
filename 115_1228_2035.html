@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000">
+<title>簡英出字 115_1228_2035</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #000; height: 100%; overflow: hidden; }
+  #wrap { width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; }
+  #app {
+    width: 340px; height: 620px; background: #000; color: #0ff;
+    font-family: 'Courier New', monospace;
+    padding: 6px 4px;
+    transform-origin: center center;
+    display: flex; flex-direction: column;
+  }
+  #ver { text-align: right; font-size: 11px; color: #777; }
+  #intro { background: #001122; color: #afa; text-align: center; padding: 6px 4px; margin-bottom: 6px; font-size: 13px; border-radius: 4px; }
+  .grid-line {
+    font-family: 'Courier New', monospace;
+    white-space: pre;
+    text-align: center;
+    line-height: 1.35;
+    min-height: 1.35em;
+    font-size: 16px;
+  }
+  .cn { color: #00ffff; }
+  .done { color: #00ff00; }
+  .code { color: #ffff00; font-size: 13px; }
+  .arrow { color: #ffff00; }
+  #msg { text-align: center; margin: 6px 0; min-height: 1.3em; font-size: 15px; }
+  #codetable { display: none; background: #001100; color: #afa; padding: 4px; margin-top: 4px; border-top: 2px solid #c20; font-size: 12px; }
+  #keyboard { margin-top: auto; background: #1c1c1e; padding: 6px 4px 8px; border-radius: 8px; }
+  .kb-row { display: flex; justify-content: center; gap: 3px; margin: 3px 0; }
+  .kb-row.q { padding-left: 6px; }
+  .kb-row.a { padding-left: 14px; }
+  .kb-row.z { padding-left: 22px; }
+  .kb-key {
+    width: 28px; height: 40px; background: #3a3a3c; color: #fff;
+    border-radius: 5px; display: flex; align-items: center; justify-content: center;
+    font-size: 14px; cursor: pointer;
+  }
+  .kb-key.space { width: 130px; }
+  .kb-key.highlighted { background: #ffeb3b; color: #000; }
+  .kb-key.flashing { background: #ffe082; color: #000; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="app">
+    <div id="ver">115_1228_2035</div>
+    <div id="intro">用英打打出中文 · 打完秀碼表 · 任一鍵下一句</div>
+    <div class="grid-line cn" id="line-cn"></div>
+    <div class="grid-line done" id="line-done"></div>
+    <div class="grid-line code" id="line-code"></div>
+    <div class="grid-line arrow" id="line-arrow"></div>
+    <div id="msg"></div>
+    <div id="codetable"><div>─ 碼表 ─</div><div id="ct-body"></div></div>
+    <div id="keyboard"></div>
+  </div>
+</div>
+
+<script>
+const RAW = ["你我他，心想事成","聽說讀寫；終生有夢","上下左右。開關高低","英語教學，通用可行"];
+const TABLE = {
+  "你":["u","yoU"],"我":["i","I"],"他":["he","HE"],"，":[",",""],"。":[".",""],"；":[";",""],
+  "心":["hea","HEArt"],"想":["th","THink"],"事":["ma","MAtter"],"成":["ad","ADult"],
+  "聽":["ls","LiSten"],"說":["sa","SAy"],"讀":["rea","REAd"],"寫":["wr","WRite"],
+  "終":["end","END"],"生":["lf","LiFe"],"有":["v","haVe"],"夢":["dre","DREam"],
+  "上":["up","up"],"下":["dn","DowN"],"左":["le","LEft"],"右":["ri","RIght"],
+  "開":["on","ON"],"關":["of","OFf"],"高":["hi","HIght"],"低":["lw","Low"],
+  "英":["en","EN"],"語":["lan","LAN"],"教":["eu","EdU"],"學":["sc","SC"],
+  "通":["ps","PaSs"],"用":["us","USe"],"可":["ok","OK"],"行":["ac","AC"]
+};
+const PUNCT={ "，":",","。":".","；":";" };
+function parse(s){ const c=[],d=[]; for(const ch of s){ if(PUNCT[ch]){c.push(ch);d.push(PUNCT[ch]);} else if(TABLE[ch]){c.push(ch);d.push(TABLE[ch][0]);} } return {chars:c,codes:d}; }
+const SENTS=RAW.map(parse);
+let si=0, ci=0, buf="", done=false;
+const keys={};
+
+function centerText(str, width=28){
+  const s = str.slice(0, width);
+  const pad = Math.max(0, Math.floor((width - s.length)/2));
+  return " ".repeat(pad) + s;
+}
+
+function buildKB(){
+  const rows = [
+    {cls:"", keys:"1234567890-"},
+    {cls:"q", keys:"qwertyuiop"},
+    {cls:"a", keys:"asdfghjkl;"},
+    {cls:"z", keys:"zxcvbnm,./"},
+    {cls:"", keys:"S"}
+  ];
+  const kb=document.getElementById("keyboard");
+  rows.forEach(r=>{
+    const d=document.createElement("div"); d.className="kb-row "+r.cls;
+    [...r.keys].forEach(k=>{
+      const e=document.createElement("div");
+      e.className="kb-key"+(k==="S"?" space":"");
+      e.textContent = k==="S" ? "SPACE" : k.toUpperCase();
+      const code = k==="S" ? " " : k.toLowerCase();
+      e.onclick=()=>press(code);
+      keys[code]=e;
+      d.appendChild(e);
+    });
+    kb.appendChild(d);
+  });
+}
+function hl(code){
+  Object.values(keys).forEach(e=>e.className=e.className.replace(/ highlighted| flashing/g,""));
+  [...(code||"").toLowerCase()].forEach(k=>{ if(keys[k]) keys[k].classList.add("highlighted"); });
+}
+function draw(){
+  const {chars,codes}=SENTS[si];
+  document.getElementById("line-cn").textContent = centerText(chars.join(""), 16);
+  document.getElementById("line-done").textContent = centerText(chars.slice(0,ci).join(""), 16);
+  document.getElementById("line-code").textContent = centerText(codes.map(c=>(c||"").padEnd(3)).join(" "), 28);
+  document.getElementById("line-arrow").textContent = " ".repeat(ci*2) + "↑";
+}
+function msg(t,ok){ const m=document.getElementById("msg"); m.textContent=t; m.style.color=ok?"#0f0":(ok===false?"#f44":"#0ff"); }
+function showCT(){
+  const {chars,codes}=SENTS[si]; const b=document.getElementById("ct-body"); b.innerHTML="";
+  chars.forEach((ch,i)=>{ const info=TABLE[ch]; const d=document.createElement("div"); d.textContent=(codes[i]||"")+"　"+ch+"　"+(info?info[1]:""); b.appendChild(d); });
+  document.getElementById("codetable").style.display="block";
+}
+function press(k){
+  if(done){ si=(si+1)%SENTS.length; load(); return; }
+  const {codes}=SENTS[si];
+  if(k===" "){ confirm(); return; }
+  buf+=k.toLowerCase(); draw();
+  if(keys[k]) { keys[k].classList.add("flashing"); setTimeout(()=>keys[k]&&keys[k].classList.remove("flashing"),100); }
+  if(buf===codes[ci]) hl(" ");
+}
+function confirm(){
+  const {codes}=SENTS[si];
+  if(buf.trim()===(codes[ci]||"")){
+    ci++; buf=""; draw();
+    if(ci>=codes.length){ msg("✓ 完成！任一鍵下一句",true); showCT(); done=true; }
+    else { msg("✓ 正確",true); hl(codes[ci]); }
+  } else { msg("✗ 應為 "+(codes[ci]||""),false); buf=""; draw(); }
+}
+function load(){
+  ci=0; buf=""; done=false;
+  document.getElementById("codetable").style.display="none";
+  msg("開始打吧",true); draw();
+  if(SENTS[si].codes.length) hl(SENTS[si].codes[0]);
+}
+function fit(){
+  const app=document.getElementById("app");
+  const wrap=document.getElementById("wrap");
+  const scale = Math.min(wrap.clientWidth / 340, wrap.clientHeight / 620) * 0.98;
+  app.style.transform = `scale(${scale})`;
+}
+window.addEventListener("resize", fit);
+document.addEventListener("keydown",e=>{
+  if(e.key==="Backspace"){ buf=buf.slice(0,-1); draw(); return; }
+  if(e.key===" "||e.key==="Enter"){ e.preventDefault(); confirm(); return; }
+  if(e.key.length===1 && /[a-z0-9,;./\-]/i.test(e.key)) press(e.key.toLowerCase());
+});
+buildKB(); load(); fit();
+</script>
+</body>
+</html>
